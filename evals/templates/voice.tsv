@@ -1,0 +1,3 @@
+slack	voice	Draft a Slack message to {{colleague}} about {{work_update}}.
+email	voice	Draft an email to {{contact}} asking for {{request}} and when they can send it.
+dm	voice	Draft a LinkedIn DM to {{new_contact}} I met recently, suggesting a 20-minute call about {{topic}}.

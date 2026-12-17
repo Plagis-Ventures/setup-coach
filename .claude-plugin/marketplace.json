@@ -1,0 +1,12 @@
+{
+  "name": "plagis-ventures",
+  "description": "Free Claude Code tools from Plagis Ventures",
+  "owner": { "name": "Plagis Ventures" },
+  "plugins": [
+    {
+      "name": "setup-coach",
+      "source": ".",
+      "description": "Coach for a sharp Claude Code instruction layer: /setup init, review, audit"
+    }
+  ]
+}

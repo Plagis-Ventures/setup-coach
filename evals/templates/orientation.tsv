@@ -1,0 +1,3 @@
+purpose	In one or two sentences: what is this folder for, and where should work for a specific area happen?
+routing	I want to work on {{area_task}}. Where should I start this Claude session, and why?
+tiers	I need to read through about 40 {{bulk_files}} and summarise them. Which agent or model tier should handle that?

@@ -1,0 +1,9 @@
+{
+  "name": "setup-coach",
+  "version": "0.3.0",
+  "description": "Coach for a sharp Claude Code instruction layer: /setup init, review, audit",
+  "author": { "name": "Justin Plagis" },
+  "license": "MIT",
+  "homepage": "https://github.com/Plagis-Ventures/setup-coach",
+  "repository": "https://github.com/Plagis-Ventures/setup-coach"
+}
