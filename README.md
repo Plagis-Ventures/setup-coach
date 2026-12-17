@@ -18,7 +18,7 @@ Works on macOS, Linux, WSL and Windows. It checks your machine first and adapts 
 
 Open Claude Code in any folder and paste this:
 
-> Install the setup-coach plugin for Claude Code. 1. Run `claude --version` and `git --version`. If git is missing, tell me how to install it for my system (on Windows: Git for Windows), ask before installing anything, and stop. 2. Run `claude plugin marketplace add Plagis-Ventures/setup-coach`, then `claude plugin install setup-coach@plagis-ventures`. 3. Run `claude plugin list` and confirm setup-coach is enabled. 4. Tell me to type `/setup init` (or `/setup-coach:setup init`), and to type `/reload-plugins` first if it does not show up. Change nothing else.
+> Install the setup-coach plugin as a marketplace plugin that updates itself. Do not clone or copy the repo and do not use `--plugin-dir`. 1. Run `claude --version` and `git --version`. If git is missing, tell me how to install it for my system (on Windows: Git for Windows), ask before installing anything, and stop. 2. Run `claude plugin marketplace add Plagis-Ventures/setup-coach`, then `claude plugin install setup-coach@plagis-ventures`. 3. Turn on auto-update: in `~/.claude/settings.json` (or `$CLAUDE_CONFIG_DIR/settings.json`), set `"autoUpdate": true` on `extraKnownMarketplaces.plagis-ventures`. Back the file up first, change nothing else, keep the JSON valid. 4. If setup-coach or improve-claude-setup is also loaded from a folder (a clone, a copy, a `--plugin-dir` alias or a marketplace with a folder source), list it and ask me before removing it. 5. Run `claude plugin list` and confirm setup-coach is enabled. Tell me to type `/reload-plugins`, then `/setup init` (or `/setup-coach:setup init`).
 
 Approve the permission prompts, then type `/setup init`. The coach starts with a read-only platform check and tells you what it found and what it will skip.
 
@@ -33,9 +33,11 @@ In Claude Code:
 /plugin install setup-coach@plagis-ventures
 ```
 
-Then `/reload-plugins` (or start a new session) and `/setup init`. If another plugin also has a `setup` command, use `/setup-coach:setup init`.
+Then turn on auto-update: `/plugin` > Marketplaces > plagis-ventures > enable auto-update (or `"autoUpdate": true` on `extraKnownMarketplaces.plagis-ventures` in `~/.claude/settings.json`). Then `/reload-plugins` (or start a new session) and `/setup init`. If another plugin also has a `setup` command, use `/setup-coach:setup init`.
 
-Try it without installing: clone the repo, start `claude --plugin-dir /path/to/setup-coach`, then `/setup audit`.
+## Updates
+
+With auto-update on, a new version arrives in the background within about 10 minutes of starting a session and loads after `/reload-plugins` or the next start. Third-party marketplaces have auto-update off by default, so turn it on once. Never clone or copy the repo to use it: a copy never updates. `claude --plugin-dir` is only for working on the plugin itself.
 
 ## Requirements
 
