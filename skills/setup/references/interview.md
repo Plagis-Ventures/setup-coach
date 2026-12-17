@@ -4,18 +4,18 @@ Init fills the profile from the machine first and asks only what detection canno
 
 ## Detection table
 
-`CFG=${CLAUDE_CONFIG_DIR:-$HOME/.claude}`. Busy folders and their load tables come from Map steps 1 and 3.
+`CFG`, `HOME_DIR` and `STATE_JSON` are the preflight values (SKILL.md). Busy folders and their load tables come from Map steps 1 and 3.
 
 | Profile field | Detect with | If nothing found |
 |---|---|---|
-| Name | `grep -m1 -E '^#+ Writing as' "$CFG/CLAUDE.md"`, else the `git config user.name` of a busy repo (`git log --format=%an -1`) | unknown |
+| Name | `grep -m1 -E '^#+ Writing as' "CFG/CLAUDE.md"`, else the `git config user.name` of a busy repo (`git log --format=%an -1`) | unknown |
 | Folder purpose | first sentence of the folder's CLAUDE.md, else its README.md title and first line | unknown (also a C1 finding) |
 | Folder class | `git remote -v` → code repo; a `Clients/` path segment or a client CLAUDE.md → client; listed in `git worktree list` of another folder → worktree; a scheduled run's folder (Map step 6) → automation; else vault. A folder can carry two classes | inferred |
 | Client data | `Clients/` folders under the busy folder; client CLAUDE.md files | inferred "no" |
-| Tiers | the tier table or tier lines in `$CFG/CLAUDE.md`; `grep -h '^model:' "$CFG"/agents/*.md`; agent names in `$CFG/agents/` | unknown |
-| Other agent tools and scope | `enabledPlugins` in `$CFG/settings.json` and project settings; `ls -d ~/.codex ~/.gemini ~/.orca`; scope statements in `$CFG/CLAUDE.md` ("only in", "on in", "per folder") | tool listed, scope unknown |
+| Tiers | the tier table or tier lines in `CFG/CLAUDE.md`; `grep -h '^model:' "CFG"/agents/*.md`; agent names in `CFG/agents/` | unknown |
+| Other agent tools and scope | `enabledPlugins` in `CFG/settings.json` and project settings; `ls -d "HOME_DIR/.codex" "HOME_DIR/.gemini" "HOME_DIR/.orca"`; scope statements in `CFG/CLAUDE.md` ("only in", "on in", "per folder") | tool listed, scope unknown |
 | Voice files and channels | `grep -ril -E 'voice|tone|writing as|no emoji' --include='*.md' --exclude-dir=node_modules --exclude-dir=.git <busy folder>`; channels from the writing-as section | none |
-| Skills per folder | `find "$CFG" -maxdepth 2 \( -iname '*kit*' -o -iname 'CATALOG*' \)`; any catalog the global file names | none |
+| Skills per folder | `find "CFG" -maxdepth 2 \( -iname '*kit*' -o -iname 'CATALOG*' \)`; any catalog the global file names | none |
 | Shared repos | per busy repo: `git log --format=%ae | sort -u | wc -l` (2 or more authors → shared) | solo |
 | Worktrees | `git worktree list` per busy repo | none |
 | Headless and scheduled runs | Map step 6 (C13 detection) | none |
@@ -33,13 +33,14 @@ A moved folder found by Map step 1 is shown as "X moved to Y?" inside the profil
 
 ## Profile template
 
-Written to `${CLAUDE_PLUGIN_DATA}/profile.md` after the user's yes. Keep the tags in the file so a later run can see what was confirmed.
+Written to `<data>/profile.md` after the user's yes. Keep the tags in the file so a later run can see what was confirmed.
 
 ```
 # Setup profile
 
 Date: <YYYY-MM-DD>
 Name: <name> (<tag>)
+Platform: <OS>, claude <version>, python <PY or none> (informational; preflight always re-runs)
 
 ## Busy folders
 
@@ -67,7 +68,7 @@ Name: <name> (<tag>)
 
 | Runs | Schedule | Folder | How | Status |
 |---|---|---|---|---|
-| <name> | <cron, launchd, Orca, routine, CI, systemd> | <path or cloud> | <command or agent> | keep / remove / unknown |
+| <name> | <cron, launchd, systemd, Task Scheduler, Orca, routine, CI> | <path or cloud> | <command or agent> | keep / remove / unknown |
 
 ## Shared repos and worktrees
 - <notes>

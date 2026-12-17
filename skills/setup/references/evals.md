@@ -13,23 +13,23 @@ Before any run, write predictions per prompt into the day's receipt file (fix-pr
 
 ## Set generation (init)
 
-Fill `${CLAUDE_PLUGIN_ROOT}/evals/templates/*.tsv` from the profile into `${CLAUDE_PLUGIN_DATA}/evals/sets/<set>.tsv`. Replace every `{{placeholder}}`; for `routing`, repeat the template row once per detected skill or agent. A set may be split per prompt (`orientation-purpose`, `orientation-routing`); the part before the first `-` is the set family. Show the filled prompts; the user approves or edits them before anything runs. Format: `id <TAB> expected <TAB> prompt` (orientation has no expected column).
+Fill `<root>/evals/templates/*.tsv` from the profile into `<data>/evals/sets/<set>.tsv`. Replace every `{{placeholder}}`; for `routing`, repeat the template row once per detected skill or agent. A set may be split per prompt (`orientation-purpose`, `orientation-routing`); the part before the first `-` is the set family. Show the filled prompts; the user approves or edits them before anything runs. Format: `id <TAB> expected <TAB> prompt` (orientation has no expected column).
 
 ## Gate (always, both paths)
 
 0. **Auth** (no prompt, no secrets printed):
-   - API: `printenv ANTHROPIC_API_KEY | wc -c` is above 1, or `grep -c apiKeyHelper "$CFG"/settings*.json` is above 0. Dollars are real spend and are the headline.
-   - Subscription: otherwise, if `grep -c '"oauthAccount"' "$HOME/.claude.json"` is above 0. The runs draw on the plan's usage limits; nothing is billed. Dollars are shown only as "API-equivalent".
+   - API: `printenv ANTHROPIC_API_KEY | wc -c` is above 1, or `grep -c apiKeyHelper "CFG"/settings*.json` is above 0. Dollars are real spend and are the headline.
+   - Subscription: otherwise, if `grep -c '"oauthAccount"' "STATE_JSON"` is above 0. The runs draw on the plan's usage limits; nothing is billed. Dollars are shown only as "API-equivalent".
    - Neither: ask.
-1. **Estimate.** With python:
+1. **Estimate.** With Python (`PY` from preflight is not `none`):
    ```
-   SETS_DIR="${CLAUDE_PLUGIN_DATA}/evals/sets" RESULTS_DIR="${CLAUDE_PLUGIN_DATA}/evals/results" \
-     python3 "${CLAUDE_PLUGIN_ROOT}/evals/estimate.py" <set> <models> <runs>
+   SETS_DIR="<data>/evals/sets" RESULTS_DIR="<data>/evals/results" \
+     <py> "<root>/evals/estimate.py" <set> <models> <runs>
    ```
-   It says where each per-run figure comes from: "same set, n=", "same family", "any past run" or "default guess". Without python: prompts x runs x models x $0.50, "default guess".
-2. **Usage.** `claude -p --no-session-persistence "/usage"`. Print the whole block (session, week, per-model week, reset times).
+   It says where each per-run figure comes from: "same set, n=", "same family", "any past run" or "default guess". Without Python: prompts x runs x models x $0.50, "default guess".
+2. **Usage.** `echo /usage | claude -p --no-session-persistence --max-budget-usd 0.01` (on stdin, so Git Bash cannot rewrite it into a path). Print the whole block (session, week, per-model week, reset times).
 3. **Show:**
-   - Subscription: lead with the expected usage impact. If `${CLAUDE_PLUGIN_DATA}/evals/usage.tsv` has past rows (date, set, runs, API-equivalent, usage before, usage after), extrapolate points per run from them. If not, say "impact unknown; I will measure it with the first model's batch". Then the reset times, then the API-equivalent figure and the per-run cap.
+   - Subscription: lead with the expected usage impact. If `<data>/evals/usage.tsv` has past rows (date, set, runs, API-equivalent, usage before, usage after), extrapolate points per run from them. If not, say "impact unknown; I will measure it with the first model's batch". Then the reset times, then the API-equivalent figure and the per-run cap.
    - API: lead with the dollar estimate and the hard ceiling (runs x `--max-budget-usd`), then usage.
 4. Wait for an explicit yes. No yes, no run.
 
@@ -37,16 +37,16 @@ Defaults: models `haiku,sonnet,opus` (only those the profile lists), 2 runs each
 
 **Pilot on a subscription.** Run the first model's batch, re-read `/usage`, and report the change. If it did not move, say "below 1 point after N runs" and continue (the yes covered the whole batch). Re-read `/usage` at the end, and once more before writing the receipt; append a row to `usage.tsv` either way, so later estimates have data. Usage can post with a delay, so a flat reading straight after a run is not proof of zero.
 
-## With the runner (bash and python3 present)
+## With the runner (bash and Python 3 found by preflight)
 
 ```
-cd "<folder under test>" && CONFIRM=yes SETS_DIR="${CLAUDE_PLUGIN_DATA}/evals/sets" RESULTS_DIR="${CLAUDE_PLUGIN_DATA}/evals/results" \
-  "${CLAUDE_PLUGIN_ROOT}/evals/run.sh" <set> <label> haiku,sonnet,opus 2 1.00 "$PWD"
-python3 "${CLAUDE_PLUGIN_ROOT}/evals/extract.py" "<results dir>"      # answers, tool calls, tokens, cost
-python3 "${CLAUDE_PLUGIN_ROOT}/evals/grade_voice.py" "<results dir>"  # voice only: emoji and dash counts
+cd "<folder under test>" && CONFIRM=yes PY="<py>" SETS_DIR="<data>/evals/sets" RESULTS_DIR="<data>/evals/results" \
+  bash "<root>/evals/run.sh" <set> <label> haiku,sonnet,opus 2 1.00 "$PWD"
+<py> "<root>/evals/extract.py" "<results dir>"      # answers, tool calls, tokens, cost
+<py> "<root>/evals/grade_voice.py" "<results dir>"  # voice only: emoji and dash counts
 ```
 
-`run.sh` turns hooks off by default (`EXTRA_ARGS` overrides it), records each batch in `RESULTS_DIR/index.tsv` (date, label, set, models, workdir) so `estimate.py` can match labels to sets, and prints the auth type. Results land in `${CLAUDE_PLUGIN_DATA}/evals/results/<YYYYMMDD>/`.
+`run.sh` turns hooks off by default (`EXTRA_ARGS` overrides it), records each batch in `RESULTS_DIR/index.tsv` (date, label, set, models, workdir) so `estimate.py` can match labels to sets, and prints the auth type. Results land in `<data>/evals/results/<YYYYMMDD>/`. If it exits with code 3 (no Python), use the path below.
 
 ## Without the runner
 

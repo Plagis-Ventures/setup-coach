@@ -20,10 +20,10 @@ Approval rules: only fixes the reply names are applied. Anything else is a skip,
 1. **Before.** Keep the `/context` Memory Files table for each affected folder (from Map step 3) so the after can be compared.
 2. **Backup.** Before any edit, copy the file:
    ```
-   B="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/backups/$(date +%F)-setup"; mkdir -p "$B"
-   cp "<file>" "$B/<path relative to HOME, with / replaced by ->"
+   B="CFG/backups/$(date +%F)-setup"; mkdir -p "$B"
+   cp "<file>" "$B/<path relative to HOME_DIR, with / replaced by ->"
    ```
-   Example: `~/AGENTS.md` becomes `AGENTS.md`, `~/.claude/settings.json` becomes `.claude-settings.json`. For a file outside HOME, use its absolute path with `/` replaced by `-`. If a backup of the same file already exists from earlier today, keep the earlier one (it holds the original).
+   Example: `~/AGENTS.md` becomes `AGENTS.md`, `~/.claude/settings.json` becomes `.claude-settings.json`. For a file outside HOME_DIR, use its absolute path with `/`, `\` and `:` replaced by `-` (`D:\work\CLAUDE.md` becomes `D--work-CLAUDE.md`). If a backup of the same file already exists from earlier today, keep the earlier one (it holds the original).
 3. **Apply** with Edit (Write for a new file), or `rm` for a delete once the backup exists. Edit and Write still prompt: that is the second gate. For settings files, re-validate the JSON and run `claude doctor`; show its output.
 4. **After.** Re-run `/context` once per affected folder per batch and show the delta: total tokens and the Memory Files rows that changed. Hooks stay off (Map step 3).
 5. **Receipt** row per finding (below).
@@ -32,7 +32,7 @@ For a voice section in batch B, offer the pattern only and let the user pick the
 
 ## Receipts
 
-One file per day, `${CLAUDE_PLUGIN_DATA}/receipts/<YYYY-MM-DD>.md`, one short table. No narrative, no speculative notes.
+One file per day, `<data>/receipts/<YYYY-MM-DD>.md`, one short table. No narrative, no speculative notes.
 
 ```
 # Receipts <YYYY-MM-DD>

@@ -3,23 +3,37 @@ name: setup
 description: Coach for your Claude Code instruction layer. Modes: init (detect, confirm, audit), review [path] (one folder), audit (whole tree). Every proposal shows before and after, is backed up, and waits for your OK.
 argument-hint: "init | review [path] | audit"
 disable-model-invocation: true
-allowed-tools: Read, Glob, Grep, Bash(claude *), Bash(find *), Bash(grep *), Bash(cut *), Bash(sort *), Bash(uniq *), Bash(wc *), Bash(comm *), Bash(diff *), Bash(ls *), Bash(command -v *), Bash(head *), Bash(git worktree list*), Bash(git remote -v*), Bash(git log --format*), Bash(git status --porcelain*), Bash(git merge-base --is-ancestor *), Bash(git rev-list --count *), Bash(git branch --show-current*), Bash(git for-each-ref *), Bash(gh api *), Bash(crontab -l*), Bash(orca automations list*), Bash(orca automations show *), Bash(systemctl --user list-timers*), Bash(printenv ANTHROPIC_API_KEY*)
+allowed-tools: Read, Glob, Grep, Bash(bash "${CLAUDE_PLUGIN_ROOT}/skills/setup/scripts/preflight.sh"), Bash(echo /context), Bash(echo /usage), Bash(tr -d *), Bash(claude *), Bash(find *), Bash(grep *), Bash(cut *), Bash(sort *), Bash(uniq *), Bash(wc *), Bash(comm *), Bash(diff *), Bash(ls *), Bash(command -v *), Bash(head *), Bash(git worktree list*), Bash(git remote -v*), Bash(git log --format*), Bash(git status --porcelain*), Bash(git merge-base --is-ancestor *), Bash(git rev-list --count *), Bash(git branch --show-current*), Bash(git for-each-ref *), Bash(gh api *), Bash(crontab -l*), Bash(orca automations list*), Bash(orca automations show *), Bash(systemctl --user list-timers*), Bash(printenv ANTHROPIC_API_KEY*)
 ---
 
 # /setup: instruction-layer coach
 
-Mode: `$0`. Optional path: `$1`. Reference files: `${CLAUDE_PLUGIN_ROOT}/skills/setup/references/`. Evidence rulebook: `${CLAUDE_PLUGIN_ROOT}/docs/evidence.md`.
+Mode: `$0`. Optional path: `$1`.
+
+Plugin root `<root>` = `${CLAUDE_PLUGIN_ROOT}`. State folder `<data>` = `${CLAUDE_PLUGIN_DATA}`. Reference files: `<root>/skills/setup/references/`. Evidence rulebook: `<root>/docs/evidence.md`. The reference files write `<root>`, `<data>`, `<py>`, `CFG`, `HOME_DIR` and `STATE_JSON` as placeholders: they are not shell variables. Paste the literal value into each command, quoted, with forward slashes.
 
 ## Ground rules (apply in every mode)
 
-1. **Evidence only.** Every finding and every suggestion cites a row of `${CLAUDE_PLUGIN_ROOT}/docs/evidence.md` by name, with its strength. Anything that file lists under Gaps is labelled "hypothesis", never stated as proven.
+1. **Evidence only.** Every finding and every suggestion cites a row of `<root>/docs/evidence.md` by name, with its strength. Anything that file lists under Gaps is labelled "hypothesis", never stated as proven.
 2. **Prune first.** Deletes and merges before demotions (prose to hook, permission or skill), demotions before additions.
 3. **The user approves every line.** Mechanical fixes are approved in batches; text the user owns is rewritten one change at a time. Never write a whole file for the user.
 4. **Metadata only from session history:** file counts, mtimes, `cwd`, tool, skill and agent names. Never read or quote message text.
 5. **Florian Bruniaux's work by link only.** Fetch his prompts at the pinned commit at audit time and label the output; never copy them into files.
 6. **Detect, then ask.** Kits, vault paths, voice files, agents, models, schedules and subscriptions are detected first. Ask only what detection cannot answer. Never assume.
-7. **Paths.** `CFG=${CLAUDE_CONFIG_DIR:-$HOME/.claude}`. State lives in `${CLAUDE_PLUGIN_DATA}` (`profile.md`, `receipts/`, `evals/`), never in the plugin root.
+7. **Paths.** `CFG`, `HOME_DIR`, `STATE_JSON` and `<py>` (the `PY` line) come from the preflight output, never from guesses: on Windows the config folder sits under `%USERPROFILE%`, which can differ from Git Bash's `$HOME`. State lives in `<data>` (`profile.md`, `receipts/`, `evals/`), never in the plugin root.
 8. **No silent writes.** Edit and Write are not pre-approved on purpose: the permission prompt is a second gate on every fix. Never print secret values (for an API key, check only that it is set: `printenv ANTHROPIC_API_KEY | wc -c`).
+
+## Preflight (every mode, first)
+
+1. **Bash tool only.** Every command in this skill is bash. Run them with the Bash tool, never the PowerShell tool, even where PowerShell is the primary shell. If this session has no Bash tool (Windows without Git for Windows), stop: say the coach needs Git for Windows, offer to install it after a yes (`winget install --id Git.Git -e --source winget`), and tell the user to restart Claude Code and run the command again.
+2. Run once: `bash "${CLAUDE_PLUGIN_ROOT}/skills/setup/scripts/preflight.sh"`. It is read-only and prints `OS`, `CLAUDE_VERSION`, `HOME_DIR`, `CFG`, `STATE_JSON`, `PY`, `TEMP` and `HAS_<tool>` lines. Keep the values for the whole session.
+3. Print one line: `Platform: <OS>, claude <version>, python <PY or none>, git yes/no, gh yes/no; skipped: <checks whose tools are missing>`.
+4. Adapt, never ask:
+   - `PY=none`: evals use the manual path (evals.md); everything else runs.
+   - `HAS_git=no`: skip C12 and the git rows of the Detection table; say so.
+   - `OS=windows`: C13 uses Task Scheduler instead of cron, launchd and systemd. If `CLAUDE_VERSION` is below 2.1.169, ask the user to run `claude update` first (headless slash commands could hang).
+   - `OS=wsl`: only the Linux-side Claude config is audited; say so once.
+   - `OS=unknown`: run as linux and say so.
 
 ## Dispatch
 
@@ -29,15 +43,15 @@ Mode: `$0`. Optional path: `$1`. Reference files: `${CLAUDE_PLUGIN_ROOT}/skills/
 
 ## A. init (first run, about 10 minutes)
 
-1. If `${CLAUDE_PLUGIN_DATA}/profile.md` exists, show it and ask only what changed. Confirmed facts are final.
-2. Run **Map** steps 1 to 6 (checks.md), hooks off, moved folders resolved.
+1. If `<data>/profile.md` exists, show it and ask only what changed. Confirmed facts are final.
+2. Run **Preflight**, then **Map** steps 1 to 6 (checks.md), hooks off, moved folders resolved.
 3. Fill every profile field from the **Detection table** in `references/interview.md`. Tag each cell `detected`, `inferred` or `unknown`.
 4. Show the pre-filled profile in one message and ask only:
    - (a) the never-break rules (only the user knows these);
    - (b) corrections, and the `unknown` cells by name;
    - (c) if Map step 6 found runs tied to an org, client or folder the profile no longer lists: still wanted?
    Target: one reply. Do not ask what a detected cell already answers.
-5. Write `profile.md` after the user's yes.
+5. Write `<data>/profile.md` after the user's yes.
 6. Run C (audit) once, then offer the evals (Measure).
 
 ## B. review [path] (one folder, about 5 minutes)
@@ -51,14 +65,14 @@ Mode: `$0`. Optional path: `$1`. Reference files: `${CLAUDE_PLUGIN_ROOT}/skills/
 ## C. audit (whole tree, about 15 minutes)
 
 1. Load `profile.md` (or run the Detection table and ask (a) and (b)). Run Map, all steps, fresh: never trust a stale profile for what loads.
-2. Read `${CLAUDE_PLUGIN_ROOT}/docs/evidence.md`, `references/checks.md`, `references/rubric.md`, `references/yardsticks.md`.
+2. Read `<root>/docs/evidence.md`, `references/checks.md`, `references/rubric.md`, `references/yardsticks.md`.
 3. Run all 15 checks.
 4. **Print the full findings table before proposing any fix.** No fix discussion until the table is out.
 5. Group the fixes into batches A to D (fix-protocol.md) and ask once. Then offer the evals. Then write the receipt.
 
 ## Shared procedures
 
-**Map.** Six steps in `references/checks.md` under "Map": busy folders from `$CFG/projects` (moved folders matched to their new path), skill and agent use with counts, what loads per folder via `/context` with hooks off (no model call; say what hooks-off skips), plugins and MCP health, settings, scheduled and headless runs. If the profile lists a reading-tier agent that exists in `$CFG/agents/`, use it for bulk reading across folders; otherwise read directly and cap the map at 10 folders.
+**Map.** Six steps in `references/checks.md` under "Map": busy folders from `CFG/projects` (moved folders matched to their new path), skill and agent use with counts, what loads per folder via `/context` with hooks off (no model call; say what hooks-off skips), plugins and MCP health, settings, scheduled and headless runs. If the profile lists a reading-tier agent that exists in `CFG/agents/`, use it for bulk reading across folders; otherwise read directly and cap the map at 10 folders.
 
 **Checks.** The 15 checks, each with detection commands, evidence row and band: `references/checks.md`. Code repos also get Florian's two audits (see yardsticks.md) and the user is asked to run `/doctor prompt-audit` in the session and paste the result.
 
@@ -66,9 +80,9 @@ Mode: `$0`. Optional path: `$1`. Reference files: `${CLAUDE_PLUGIN_ROOT}/skills/
 
 **Fix.** Batches: A mechanical, B short new text (drafts), C judgement calls with a recommendation, D rewrites of the user's own text (one at a time). One reply approves any mix. Backup before every apply, `/context` after, a receipt row per finding: `references/fix-protocol.md`. Anything not approved is a skip, logged as skipped.
 
-**Measure.** The three eval sets, the auth-aware gate (subscription usage or real dollars), the runner and the manual path without python: `references/evals.md`. No run without an explicit yes.
+**Measure.** The three eval sets, the auth-aware gate (subscription usage or real dollars), the runner and the manual path without Python: `references/evals.md`. No run without an explicit yes.
 
-**Receipt.** One short table per day in `${CLAUDE_PLUGIN_DATA}/receipts/<YYYY-MM-DD>.md`: date, finding id, file, tokens before, tokens after, eval result or "not measured", outcome. Format in fix-protocol.md.
+**Receipt.** One short table per day in `<data>/receipts/<YYYY-MM-DD>.md`: date, finding id, file, tokens before, tokens after, eval result or "not measured", outcome. Format in fix-protocol.md.
 
 ## Additional resources
 

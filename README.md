@@ -12,7 +12,17 @@ One skill, `/setup`, user-invoked only (`disable-model-invocation: true`), so it
 
 Mechanical fixes are approved in batches; rewrites of your own text go one at a time. Every proposal shows the before (text and what loads, with tokens from `/context`), the exact diff, makes a backup under `${CLAUDE_CONFIG_DIR:-~/.claude}/backups/<date>-setup/`, and waits for an explicit yes. Every rule it applies cites a row of `docs/evidence.md`. It reads only metadata from session history (file counts, dates, working folders, skill names), never message text.
 
-## Install
+Works on macOS, Linux, WSL and Windows. It checks your machine first and adapts by itself: no config to edit.
+
+## Install: ask Claude to do it
+
+Open Claude Code in any folder and paste this:
+
+> Install the setup-coach plugin for Claude Code. 1. Run `claude --version` and `git --version`. If git is missing, tell me how to install it for my system (on Windows: Git for Windows), ask before installing anything, and stop. 2. Run `claude plugin marketplace add Plagis-Ventures/setup-coach`, then `claude plugin install setup-coach@plagis-ventures`. 3. Run `claude plugin list` and confirm setup-coach is enabled. 4. Tell me to type `/setup init` (or `/setup-coach:setup init`), and to type `/reload-plugins` first if it does not show up. Change nothing else.
+
+Approve the permission prompts, then type `/setup init`. The coach starts with a read-only platform check and tells you what it found and what it will skip.
+
+## Install by hand
 
 In Claude Code:
 
@@ -21,11 +31,24 @@ In Claude Code:
 /plugin install setup-coach@plagis-ventures
 ```
 
-Then run `/setup init`. Or try it without installing: clone the repo, start `claude --plugin-dir /path/to/setup-coach`, then `/setup audit`.
+Then `/reload-plugins` (or start a new session) and `/setup init`. If another plugin also has a `setup` command, use `/setup-coach:setup init`.
 
-## Works without python
+Try it without installing: clone the repo, start `claude --plugin-dir /path/to/setup-coach`, then `/setup audit`.
 
-The skill itself needs nothing installed: it uses Claude's own tools and the `claude` CLI. The optional eval runner in `evals/` uses bash and python3 (standard library only). Without python the coach runs each eval prompt itself, one call at a time, with the same consent gate and cost cap.
+## Requirements
+
+| System | Needs |
+|---|---|
+| macOS | Claude Code. Nothing else. |
+| Linux, WSL | Claude Code. Nothing else. On WSL the coach audits the Linux-side Claude config. |
+| Windows | Claude Code plus [Git for Windows](https://git-scm.com/downloads/win). Claude Code can run without it, this coach can't: every check is a bash command. If it's missing, the coach stops and offers to install it (`winget install --id Git.Git -e --source winget`). |
+| Optional, all systems | Python 3 (as `python3`, `python` or `py -3`) for the eval runner. Without it the coach runs each eval itself, slower, with the same consent gate. |
+
+What changes per system, handled automatically:
+- **Paths.** On Windows the config folder is found under `%USERPROFILE%`, and `CLAUDE_CONFIG_DIR` is honoured everywhere.
+- **Scheduled runs.** cron and launchd on macOS, cron and systemd timers on Linux, Task Scheduler on Windows (read only: it never changes a task).
+- **Permissions.** Risky Windows rules (PowerShell, `cmd /c`, `Remove-Item -Recurse`, `Invoke-Expression`) are checked next to the Unix ones.
+- **Line endings.** The repo forces LF, so the scripts run even where git converts to CRLF.
 
 ## State
 

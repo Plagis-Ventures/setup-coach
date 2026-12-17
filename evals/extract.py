@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """extract.py <results-dir> : per run, list tool calls (skills, agents), final answer, tokens, cost."""
 import json, sys, glob, os
+try: sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+except Exception: pass
 for f in sorted(glob.glob(os.path.join(sys.argv[1], "*.jsonl"))):
     tools, res = [], {}
-    for line in open(f):
+    for line in open(f, encoding="utf-8", errors="replace"):
         try: m = json.loads(line)
         except Exception: continue
         if m.get("type") == "assistant":
