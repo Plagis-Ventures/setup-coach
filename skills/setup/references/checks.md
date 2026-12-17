@@ -72,12 +72,11 @@ Each: id, scope, detection, evidence (strength), default severity band (see rubr
 - Scope: folder, tree.
 - Detection: for each busy folder, walk from the folder to the filesystem root (drive root on Windows) collecting `CLAUDE.md`, `AGENTS.md`, `CLAUDE.local.md`; add `CFG/CLAUDE.md`, `HOME_DIR/AGENTS.md`, `HOME_DIR/.codex/AGENTS.md`, `HOME_DIR/.gemini/GEMINI.md`. For each pair, count shared non-blank lines:
   ```
-  tr -d '\r' < A | grep -v '^[[:space:]]*$' | sort -u > "TEMP/setup-a.txt"
-  tr -d '\r' < B | grep -v '^[[:space:]]*$' | sort -u | grep -Fxc -f "TEMP/setup-a.txt"   # shared
-  wc -l < "TEMP/setup-a.txt"                                                             # lines in A
-  tr -d '\r' < B | grep -v '^[[:space:]]*$' | sort -u | wc -l                            # lines in B
+  grep -v '^[[:space:]]*$' "A" | tr -d '\r' | sort -u | wc -l          # lines in A
+  grep -v '^[[:space:]]*$' "B" | tr -d '\r' | sort -u | wc -l          # lines in B
+  grep -h -v '^[[:space:]]*$' "A" "B" | tr -d '\r' | sort -u | wc -l   # lines in A or B
   ```
-  Overlap = shared / the smaller of the two counts. Flag at 50% or more. Remember AGENTS.md loads only where no CLAUDE.md sits beside it, so `HOME_DIR/AGENTS.md` loads for every project under home that has no CLAUDE.md at home level. Report the duplicate's tokens from `/context`.
+  No temp files, no process substitution: these run without a permission prompt and work with Windows line endings. Shared = lines in A + lines in B - lines in A or B. Overlap = shared / the smaller of the two counts. Flag at 50% or more. Remember AGENTS.md loads only where no CLAUDE.md sits beside it, so `HOME_DIR/AGENTS.md` loads for every project under home that has no CLAUDE.md at home level. Report the duplicate's tokens from `/context`.
 - Evidence: rule 3 (#4 #5 #6 #7, moderate), rule 4 (#3, moderate). Receipt 3 Dec: deleting a duplicate `~/AGENTS.md` dropped a folder from 3.0k to 2.1k memory tokens.
 - Band: every session.
 

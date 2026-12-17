@@ -36,12 +36,12 @@ OUT="$RESULTS_DIR/$(date +%Y%m%d)"; mkdir -p "$OUT"; cd "$W" || exit 1
 printf '%s\t%s\t%s\t%s\t%s\n' "$(date +%Y%m%d)" "$L" "$S" "$MODELS" "$W" >> "$RESULTS_DIR/index.tsv"
 IDS=$(tr -d '\r' < "$SET" | cut -f1 | tr '\n' ' ')
 for M in ${MODELS//,/ }; do
-  while IFS=$'\t' read -r id expect prompt; do
+  while IFS=$'\t' read -r id expect prompt || [ -n "$id" ]; do
     id=${id//$'\r'/}; expect=${expect//$'\r'/}; prompt=${prompt//$'\r'/}
     [ -z "$id" ] && continue
     [ -z "$prompt" ] && { prompt=$expect; expect=""; }
     for r in $(seq 1 "$N"); do
-      ( claude -p --model "$M" --permission-mode plan --no-session-persistence --max-turns 12 --max-budget-usd "$CAP" \
+      ( MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' claude -p --model "$M" --permission-mode plan --no-session-persistence --max-turns 12 --max-budget-usd "$CAP" \
           --output-format stream-json --verbose $EXTRA_ARGS "$prompt" < /dev/null > "$OUT/$M.$L.$id.$r.jsonl" 2>/dev/null ) &
     done
   done < "$SET"

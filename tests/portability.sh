@@ -40,8 +40,11 @@ fi
 
 # 4. C2 duplicate count with CRLF and LF files.
 printf 'rule one\r\nrule two\r\n\r\nrule three\r\n' > "$T/A.md"; printf 'rule one\nrule two\nother\n' > "$T/B.md"
-tr -d '\r' < "$T/A.md" | grep -v '^[[:space:]]*$' | sort -u > "$T/a.txt"
-shared=$(tr -d '\r' < "$T/B.md" | grep -v '^[[:space:]]*$' | sort -u | grep -Fxc -f "$T/a.txt")
+# Same three commands as checks.md C2.
+na=$(grep -v '^[[:space:]]*$' "$T/A.md" | tr -d '\r' | sort -u | wc -l)
+nb=$(grep -v '^[[:space:]]*$' "$T/B.md" | tr -d '\r' | sort -u | wc -l)
+nu=$(grep -h -v '^[[:space:]]*$' "$T/A.md" "$T/B.md" | tr -d '\r' | sort -u | wc -l)
+shared=$((na + nb - nu))
 [ "$shared" = 2 ] && ok "C2 shared lines across CRLF and LF = 2" || bad "C2 shared lines ($shared)"
 
 # 5. run.sh with a fake claude and a CRLF set.
@@ -53,13 +56,14 @@ for a in "$@"; do printf '[%s]' "$a"; done >> "$FAKE_LOG"; echo >> "$FAKE_LOG"
 case " $* " in *" --output-format stream-json "*) printf '{"type":"result","subtype":"success","total_cost_usd":0.01,"result":"Hi Sam \\ud83d\\ude00 done"}\n';; esac
 C
   chmod +x "$FB/claude"
-  mkdir -p "$T/sets"; printf 'a1\tvoice\tFirst prompt\r\nb2\tvoice\tSecond prompt\r\n\r\n' > "$T/sets/voice.tsv"
+  mkdir -p "$T/sets"; printf 'a1\tvoice\tFirst prompt\r\nb2\tvoice\tSecond prompt\r\n\r\nc3\tvoice\t/Third prompt starts with a slash' > "$T/sets/voice.tsv"
   log=$(FAKE_LOG="$T/claude.log" PATH="$FB:$PATH" CONFIRM=yes SETS_DIR="$T/sets" RESULTS_DIR="$T/results" bash "$R/evals/run.sh" voice voice haiku 1 0.10 "$T" 2>&1)
-  echo "$log" | grep -q "This batch: 2 runs" && ok "run.sh ran 2 runs from a CRLF set" || bad "run.sh batch ($log)"
+  echo "$log" | grep -q "This batch: 3 runs" && ok "run.sh ran 3 runs from a CRLF set, last row without newline" || bad "run.sh batch ($log)"
   n=$(ls "$T/results"/*/haiku.voice.*.jsonl 2>/dev/null | wc -l | tr -d ' ')
-  [ "$n" = 2 ] && ok "2 result files" || bad "result files ($n)"
+  [ "$n" = 3 ] && ok "3 result files" || bad "result files ($n)"
   ls "$T/results"/*/ | grep -q $'\r' && bad "CR in result file names" || ok "no CR in file names"
   grep -q $'\r' "$T/claude.log" && bad "CR passed to claude" || ok "no CR in prompts"
+  grep -qF '[/Third prompt starts with a slash]' "$T/claude.log" && ok "a prompt starting with / reaches claude unchanged" || bad "slash prompt rewritten ($(grep -o 'Third[^]]*' "$T/claude.log"))"
   grep -q '^\[-p\]\[--no-session-persistence\]\[--max-budget-usd\]\[0.01\]$' "$T/claude.log" && ok "/usage sent on stdin with a cap" || bad "/usage call ($(head -1 "$T/claude.log"))"
   D=$(ls -d "$T/results"/2*/ | head -1)
   PYTHONIOENCODING=cp1252 $PY "$R/evals/extract.py" "$D" > /dev/null 2>&1 && ok "extract.py survives emoji on a cp1252 console" || bad "extract.py on cp1252"
@@ -78,7 +82,10 @@ fi
 
 # 7. Windows only: the Task Scheduler line from checks.md runs from Git Bash.
 if [ "$want" = windows ] && command -v powershell.exe >/dev/null 2>&1; then
-  powershell.exe -NoProfile -Command "Get-ScheduledTask | Where-Object { \$_.TaskPath -notlike '\\Microsoft\\*' } | ForEach-Object { \$t=\$_; \$_.Actions | ForEach-Object { '{0}{1} | {2} | {3} {4} | cwd={5}' -f \$t.TaskPath,\$t.TaskName,\$t.State,\$_.Execute,\$_.Arguments,\$_.WorkingDirectory } }" > "$T/tasks.txt" 2> "$T/tasks.err"
+  # Run the exact line documented in checks.md, so the doc and the test cannot drift.
+  line=$(grep -m1 '^ *powershell.exe -NoProfile -Command "Get-ScheduledTask' "$R/skills/setup/references/checks.md" | sed 's/^ *//')
+  [ -n "$line" ] || bad "Task Scheduler line not found in checks.md"
+  eval "$line" > "$T/tasks.txt" 2> "$T/tasks.err"
   [ ! -s "$T/tasks.err" ] && ok "Task Scheduler query runs ($(wc -l < "$T/tasks.txt" | tr -d ' ') tasks)" || bad "Task Scheduler query: $(head -3 "$T/tasks.err")"
 fi
 

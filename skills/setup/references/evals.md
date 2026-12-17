@@ -50,9 +50,9 @@ cd "<folder under test>" && CONFIRM=yes PY="<py>" SETS_DIR="<data>/evals/sets" R
 
 ## Without the runner
 
-Run each prompt yourself, one Bash call per run, from the folder under test, with the runner's flags:
+Run each prompt yourself, one Bash call per run, from the folder under test, with the runner's flags (the `MSYS_` prefix stops Git Bash on Windows from rewriting a prompt that starts with `/`; elsewhere it does nothing):
 ```
-claude -p --model <m> --permission-mode plan --no-session-persistence --max-turns 12 --max-budget-usd 1.00 --settings '{"disableAllHooks":true}' --output-format stream-json --verbose "<prompt>" < /dev/null
+MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' claude -p --model <m> --permission-mode plan --no-session-persistence --max-turns 12 --max-budget-usd 1.00 --settings '{"disableAllHooks":true}' --output-format stream-json --verbose "<prompt>" < /dev/null
 ```
 From the last JSON line read `total_cost_usd` and `result`. For voice, count emoji and dashes in the result (`grep -c -E '—|–'`, and look for emoji). Same gate, same table, same receipt; slower.
 

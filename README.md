@@ -22,6 +22,8 @@ Open Claude Code in any folder and paste this:
 
 Approve the permission prompts, then type `/setup init`. The coach starts with a read-only platform check and tells you what it found and what it will skip.
 
+In the default permission mode Claude Code asks before reading folders outside the one you started in, so the first audit shows a prompt for your config folder and each busy folder. Every read is read-only; "allow for this session" is enough. Every change to a file asks separately, on purpose.
+
 ## Install by hand
 
 In Claude Code:
@@ -39,8 +41,8 @@ Try it without installing: clone the repo, start `claude --plugin-dir /path/to/s
 
 | System | Needs |
 |---|---|
-| macOS | Claude Code. Nothing else. |
-| Linux, WSL | Claude Code. Nothing else. On WSL the coach audits the Linux-side Claude config. |
+| macOS | Claude Code and git (installing from GitHub clones the repo). On a fresh Mac, `xcode-select --install` adds git. |
+| Linux, WSL | Claude Code and git. On WSL the coach audits the Linux-side Claude config. |
 | Windows | Claude Code plus [Git for Windows](https://git-scm.com/downloads/win). Claude Code can run without it, this coach can't: every check is a bash command. If it's missing, the coach stops and offers to install it (`winget install --id Git.Git -e --source winget`). |
 | Optional, all systems | Python 3 (as `python3`, `python` or `py -3`) for the eval runner. Without it the coach runs each eval itself, slower, with the same consent gate. |
 
