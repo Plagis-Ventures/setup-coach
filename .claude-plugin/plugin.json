@@ -1,6 +1,6 @@
 {
   "name": "setup-coach",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Coach for a sharp Claude Code instruction layer: /setup init, review, audit",
   "author": { "name": "Justin Plagis" },
   "license": "MIT",

@@ -89,7 +89,19 @@ if [ "$want" = windows ] && command -v powershell.exe >/dev/null 2>&1; then
   [ ! -s "$T/tasks.err" ] && ok "Task Scheduler query runs ($(wc -l < "$T/tasks.txt" | tr -d ' ') tasks)" || bad "Task Scheduler query: $(head -3 "$T/tasks.err")"
 fi
 
-# 8. Line endings: scripts in the checkout have no CR.
+# 8. report.sh strips secrets, emails, names and home paths on every path style, and dry runs send nothing.
+RB="$T/report-body.md"
+printf '%s\n' 'paths C:\Users\Jane Doe\.claude C:/Users/jane/.claude /c/Users/jane/x /home/luke/w /Users/sam/y' \
+  'token ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ab key api_key="sk-proj-abcdefghijklmnop1234" password: hunter2xyz' \
+  'mail someone@example.com version 0.4.0 check C2' > "$RB"
+rep=$(USER=zzuser bash "$R/skills/setup/scripts/report.sh" --repo Plagis-Ventures/setup-coach --title "C2 at /Users/sam" --body-file "$RB" --fingerprint "C2 test" --data "$T/rdata" --version 9.9.9 --dry-run 2>&1)
+leak=$(echo "$rep" | grep -o -E 'Jane|Doe|jane|luke|sam\b|ghp_|sk-proj|hunter2|someone@' | sort -u | tr '\n' ' ')
+[ -z "$leak" ] && ok "report.sh strips paths, names, secrets and emails" || bad "report.sh leaks: $leak"
+echo "$rep" | grep -q 'version 0.4.0 check C2' && ok "report.sh keeps the useful text" || bad "report.sh over-redacts"
+echo "$rep" | grep -q 'fp:C2-test' && ok "report.sh adds a fingerprint" || bad "report.sh fingerprint"
+[ ! -s "$T/rdata/reports.log" ] && ok "dry run sends and logs nothing" || bad "dry run wrote to the log"
+
+# 9. Line endings: scripts in the checkout have no CR.
 grep -l $'\r' "$R"/evals/*.sh "$R"/evals/*.py "$R"/skills/setup/scripts/*.sh 2>/dev/null | grep -q . && bad "CRLF in scripts" || ok "scripts are LF"
 
 echo; [ "$fails" = 0 ] && echo "All checks passed." || { echo "$fails check(s) failed."; exit 1; }
