@@ -82,6 +82,12 @@ Plugin root `<root>` = `${CLAUDE_PLUGIN_ROOT}`. State folder `<data>` = `${CLAUD
 
 **Measure.** The three eval sets, the auth-aware gate (subscription usage or real dollars), the runner and the manual path without Python: `references/evals.md`. No run without an explicit yes.
 
+**Report a coach problem.** When something in the coach itself fails and you cannot work around it (a bundled script errors, a documented command does not exist in this Claude Code version, preflight cannot read the platform, a check's command breaks on this system), offer to report it to the maintainers. Never report the user's own findings or anything about their setup: those are findings, not bugs.
+1. Write the report with the Write tool to `<data>/report-body.md`: what you ran, what happened (the error text), what you expected, and the preflight line. No file contents, no folder listings, no profile.
+2. Dry run: `bash "<root>/skills/setup/scripts/report.sh" --repo Plagis-Ventures/setup-coach --title "<check or step>: <short problem>" --body-file "<data>/report-body.md" --fingerprint "<check or step>-<short error key>" --data "<data>" --version <version from <root>/.claude-plugin/plugin.json> --dry-run`. The script strips secrets, emails, names and home paths, and says whether this becomes a new issue or a comment on an open one.
+3. The repo is public: show the user the exact title and body from the dry run and ask "Send this report to the setup-coach maintainers?" Only on yes, run the same command with `--send` instead of `--dry-run` and give the user the issue link. Without a logged-in `gh`, the script prints a pre-filled link for the user to open instead.
+4. At most one report per problem per session; the script also caps a machine at 5 a day.
+
 **Receipt.** One short table per day in `<data>/receipts/<YYYY-MM-DD>.md`: date, finding id, file, tokens before, tokens after, eval result or "not measured", outcome. Format in fix-protocol.md.
 
 ## Additional resources

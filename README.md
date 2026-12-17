@@ -39,6 +39,10 @@ Then turn on auto-update: `/plugin` > Marketplaces > plagis-ventures > enable au
 
 With auto-update on, a new version arrives in the background within about 10 minutes of starting a session and loads after `/reload-plugins` or the next start. Third-party marketplaces have auto-update off by default, so turn it on once. Never clone or copy the repo to use it: a copy never updates. `claude --plugin-dir` is only for working on the plugin itself.
 
+## Reporting problems
+
+When something in the coach itself breaks (a script error, a command your Claude Code version doesn't have, a check that fails on your system), the coach offers to report it as a GitHub issue on this repo. It shows you the exact text first and sends nothing without your yes. Secrets, emails, names and home folder paths are stripped by a script before anything leaves your machine, a problem that's already reported gets a comment instead of a new issue, and a machine sends at most 5 reports a day. Your own setup and findings are never reported.
+
 ## Requirements
 
 | System | Needs |
